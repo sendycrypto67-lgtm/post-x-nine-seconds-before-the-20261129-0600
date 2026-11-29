@@ -72,6 +72,16 @@ const videoPath = join(BOT_DIR, 'video.mp4');
 if (!existsSync(videoPath)) {
   fail(`video.mp4 not found in ${BOT_DIR}`);
 }
+// A file named video.mp4 is not enough: it must actually be an MP4, or the
+// grader would receive a bogus upload. Require a non-empty file whose bytes
+// 4..8 spell the ftyp box marker every MP4 carries.
+const videoHead = readFileSync(videoPath).subarray(0, 12);
+if (
+  videoHead.length < 12 ||
+  videoHead.subarray(4, 8).toString('ascii') !== 'ftyp'
+) {
+  fail('video.mp4 is not a valid MP4 file (missing ftyp box marker)');
+}
 try {
   copyFileSync(videoPath, join(OUTPUT_DIR, 'video.mp4'));
 } catch (err) {
